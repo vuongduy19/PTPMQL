@@ -1,0 +1,128 @@
+
+@{
+    ViewData["Title"] = "Quản lý sản phẩm";
+}
+
+<div class="container mt-4">
+
+    <h2 class="text-center mb-4">
+        QUẢN LÝ SẢN PHẨM
+    </h2>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <input type="text"
+                   id="searchInput"
+                   class="form-control"
+                   placeholder="Tìm kiếm sản phẩm..." />
+        </div>
+
+        <div class="col-md-6 text-end">
+            <button class="btn btn-primary"
+                    onclick="openCreateModal()">
+                + Thêm sản phẩm
+            </button>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+            <thead class="table-dark">
+                <tr>
+                    <th>Mã</th>
+                    <th>Tên sản phẩm</th>
+                    <th>Giá</th>
+                    <th>Số lượng</th>
+                    <th>Mô tả</th>
+                    <th>Chức năng</th>
+                </tr>
+            </thead>
+
+            <tbody id="productTable">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal thêm / sửa -->
+<div class="modal fade" id="productModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">
+                    Thêm sản phẩm
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal">
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <input type="hidden" id="Id" />
+
+                <div class="mb-3">
+                    <label class="form-label">Tên sản phẩm</label>
+                    <input type="text"
+                           id="TenSanPham"
+                           class="form-control" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Giá</label>
+                    <input type="number"
+                           id="Gia"
+                           class="form-control"
+                           min="0"
+                           step="0.01" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Số lượng</label>
+                    <input type="number"
+                           id="SoLuong"
+                           class="form-control"
+                           min="0"
+                           step="1" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Mô tả</label>
+                    <textarea id="MoTa"
+                              class="form-control"></textarea>
+                </div>
+
+                <div id="errorMessage"
+                     class="text-danger mb-2">
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Đóng
+                </button>
+
+                <button class="btn btn-primary"
+                        onclick="saveProduct()">
+                    Lưu
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Token chống giả mạo request -->
+<form id="antiForgeryForm">
+    @Html.AntiForgeryToken()
+</form>
+
+@section Scripts {
+    <script src="~/js/sanpham.js"
+            asp-append-version="true"></script>
+}

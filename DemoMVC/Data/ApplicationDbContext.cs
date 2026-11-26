@@ -15,6 +15,7 @@ namespace DemoMVC.Data
         public DbSet<Person> Persons { get; set; }
         public DbSet<Khoa> Khoas { get; set; }
         public DbSet<SinhVien> SinhViens { get; set; }
+        public DbSet<SanPham> SanPhams { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
