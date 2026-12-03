@@ -6512,11 +6512,11 @@
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\vuong\\OneDrive\\Documents\\NET_CORE_API\\Demomvc\\DemoMVC.csproj",
+      "projectUniqueName": "C:\\Users\\vuong\\OneDrive\\Documents\\NET_CORE_API\\DemoMVC\\DemoMVC.csproj",
       "projectName": "DemoMVC",
-      "projectPath": "C:\\Users\\vuong\\OneDrive\\Documents\\NET_CORE_API\\Demomvc\\DemoMVC.csproj",
+      "projectPath": "C:\\Users\\vuong\\OneDrive\\Documents\\NET_CORE_API\\DemoMVC\\DemoMVC.csproj",
       "packagesPath": "C:\\Users\\vuong\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\vuong\\OneDrive\\Documents\\NET_CORE_API\\Demomvc\\obj\\",
+      "outputPath": "C:\\Users\\vuong\\OneDrive\\Documents\\NET_CORE_API\\DemoMVC\\obj\\",
       "projectStyle": "PackageReference",
       "configFilePaths": [
         "C:\\Users\\vuong\\AppData\\Roaming\\NuGet\\NuGet.Config"

@@ -6,23 +6,43 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using DemoMVC.Data;
+using DemoMVC.Extensions;
 using DemoMVC.Models;
+using DemoMVC.Services;
 
 namespace DemoMVC.Controllers
 {
     public class KhoaController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly IPaginationService _paginationService;
 
-        public KhoaController(ApplicationDbContext context)
+        public KhoaController(
+            ApplicationDbContext context,
+            IPaginationService paginationService)
         {
             _context = context;
+            _paginationService = paginationService;
         }
 
         // GET: Khoa
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(
+            string? searchString,
+            int page = 1,
+            int pageSize = 10)
         {
-            return View(await _context.Khoas.ToListAsync());
+            var query = _context.Khoas
+                .AsNoTracking()
+                .SearchBy(searchString, khoa => khoa.MaKhoa, khoa => khoa.TenKhoa)
+                .OrderBy(khoa => khoa.MaKhoa);
+
+            var result = await _paginationService.GetPagedDataAsync(
+                query,
+                page,
+                pageSize);
+            result.SearchTerm = searchString?.Trim() ?? string.Empty;
+
+            return View(result);
         }
 
         // GET: Khoa/Details/5

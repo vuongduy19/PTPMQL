@@ -1,0 +1,32 @@
+@model DemoMVC.Models.Common.IPagedResult
+
+<form asp-action="Index" method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-md-6">
+        <label for="searchString" class="form-label">Từ khóa tìm kiếm</label>
+        <input id="searchString"
+               name="searchString"
+               value="@Model.SearchTerm"
+               class="form-control"
+               placeholder="Nhập từ khóa..." />
+    </div>
+    <div class="col-sm-4 col-md-2">
+        <label for="pageSize" class="form-label">Số bản ghi/trang</label>
+        <select id="pageSize" name="pageSize" class="form-select">
+            <option value="5" selected="@(Model.PageSize == 5 ? "selected" : null)">5</option>
+            <option value="10" selected="@(Model.PageSize == 10 ? "selected" : null)">10</option>
+            <option value="20" selected="@(Model.PageSize == 20 ? "selected" : null)">20</option>
+            <option value="50" selected="@(Model.PageSize == 50 ? "selected" : null)">50</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+    </div>
+    <div class="col-auto">
+        <a asp-action="Index"
+           asp-route-pageSize="@Model.PageSize"
+           class="btn btn-outline-secondary">Làm mới</a>
+    </div>
+    <div class="col-12">
+        <span class="text-muted">Tìm thấy @Model.TotalItems bản ghi.</span>
+    </div>
+</form>

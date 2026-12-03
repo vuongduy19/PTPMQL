@@ -1,7 +1,6 @@
 
 const apiUrl = "/SanPham";
 
-let products = [];
 let productModal;
 
 // Lấy token bảo mật
@@ -44,75 +43,6 @@ async function request(url, method = "GET", data = null) {
     }
 
     return result;
-}
-
-// READ: Lấy danh sách sản phẩm
-async function loadProducts() {
-    try {
-        products = await request(`${apiUrl}/GetAll`);
-        renderProducts(products);
-    } catch (error) {
-        alert(error.message);
-    }
-}
-
-// Hiển thị danh sách
-function renderProducts(data) {
-    const table = document.getElementById("productTable");
-
-    table.replaceChildren();
-
-    if (data.length === 0) {
-        const row = document.createElement("tr");
-        const cell = document.createElement("td");
-
-        cell.colSpan = 6;
-        cell.className = "text-center";
-        cell.textContent = "Không có dữ liệu";
-
-        row.appendChild(cell);
-        table.appendChild(row);
-        return;
-    }
-
-    data.forEach(product => {
-        const row = document.createElement("tr");
-
-        const values = [
-            product.id,
-            product.tenSanPham,
-            Number(product.gia).toLocaleString("vi-VN") + " đ",
-            product.soLuong,
-            product.moTa || ""
-        ];
-
-        values.forEach(value => {
-            const cell = document.createElement("td");
-            cell.textContent = value;
-            row.appendChild(cell);
-        });
-
-        const actionCell = document.createElement("td");
-
-        const editButton = document.createElement("button");
-        editButton.className = "btn btn-warning btn-sm me-2";
-        editButton.textContent = "Sửa";
-        editButton.addEventListener("click", () => {
-            editProduct(product.id);
-        });
-
-        const deleteButton = document.createElement("button");
-        deleteButton.className = "btn btn-danger btn-sm";
-        deleteButton.textContent = "Xóa";
-        deleteButton.addEventListener("click", () => {
-            deleteProduct(product.id);
-        });
-
-        actionCell.append(editButton, deleteButton);
-        row.appendChild(actionCell);
-
-        table.appendChild(row);
-    });
 }
 
 // Mở modal thêm mới
@@ -191,35 +121,28 @@ async function saveProduct() {
         }
 
         productModal.hide();
-        await loadProducts();
+        window.location.reload();
 
     } catch (err) {
         error.textContent = err.message;
     }
 }
 
-// Đưa dữ liệu lên form sửa
-function editProduct(id) {
-    const product = products.find(x => x.id === id);
-
-    if (!product) {
-        alert("Không tìm thấy sản phẩm");
-        return;
-    }
-
+// Đưa dữ liệu trên dòng đang hiển thị lên form sửa
+function editProduct(button) {
     document.getElementById("modalTitle").textContent =
         "Cập nhật sản phẩm";
 
-    document.getElementById("Id").value = product.id;
+    document.getElementById("Id").value = button.dataset.id;
     document.getElementById("TenSanPham").value =
-        product.tenSanPham;
+        button.dataset.name;
 
-    document.getElementById("Gia").value = product.gia;
+    document.getElementById("Gia").value = button.dataset.price;
     document.getElementById("SoLuong").value =
-        product.soLuong;
+        button.dataset.quantity;
 
     document.getElementById("MoTa").value =
-        product.moTa || "";
+        button.dataset.description || "";
 
     document.getElementById("errorMessage").textContent = "";
 
@@ -243,34 +166,16 @@ async function deleteProduct(id) {
         );
 
         alert("Xóa sản phẩm thành công!");
-
-        await loadProducts();
+        window.location.reload();
 
     } catch (error) {
         alert(error.message);
     }
 }
 
-// SEARCH: Tìm kiếm sản phẩm
-document.getElementById("searchInput").addEventListener(
-    "input",
-    function () {
-        const keyword = this.value.toLowerCase().trim();
-
-        const filtered = products.filter(product =>
-            product.tenSanPham.toLowerCase().includes(keyword) ||
-            String(product.id).includes(keyword)
-        );
-
-        renderProducts(filtered);
-    }
-);
-
 // Khởi chạy
 document.addEventListener("DOMContentLoaded", function () {
     productModal = new bootstrap.Modal(
         document.getElementById("productModal")
     );
-
-    loadProducts();
 });

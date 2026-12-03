@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using DemoMVC.Data;
+using DemoMVC.Extensions;
 using DemoMVC.Models;
 using DemoMVC.Services;
 
@@ -10,16 +11,38 @@ namespace DemoMVC.Controllers
     public class SanPhamController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly IPaginationService _paginationService;
 
-        public SanPhamController(ApplicationDbContext context)
+        public SanPhamController(
+            ApplicationDbContext context,
+            IPaginationService paginationService)
         {
             _context = context;
+            _paginationService = paginationService;
         }
 
         // Hiển thị giao diện
-        public IActionResult Index()
+        public async Task<IActionResult> Index(
+            string? searchString,
+            int page = 1,
+            int pageSize = 10)
         {
-            return View();
+            var query = _context.SanPhams
+                .AsNoTracking()
+                .SearchBy(
+                    searchString,
+                    sanPham => sanPham.TenSanPham,
+                    sanPham => sanPham.MoTa,
+                    sanPham => sanPham.Id.ToString())
+                .OrderByDescending(sanPham => sanPham.Id);
+
+            var result = await _paginationService.GetPagedDataAsync(
+                query,
+                page,
+                pageSize);
+            result.SearchTerm = searchString?.Trim() ?? string.Empty;
+
+            return View(result);
         }
 
         // READ: Lấy danh sách sản phẩm

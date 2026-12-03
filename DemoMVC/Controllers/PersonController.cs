@@ -2,6 +2,8 @@
 using Microsoft.AspNetCore.Mvc;
 using DemoMVC.Models;
 using DemoMVC.Data;
+using DemoMVC.Extensions;
+using DemoMVC.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using System.Threading.Tasks;
@@ -14,17 +16,38 @@ namespace DemoMVC.Controllers
     public class PersonController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly IPaginationService _paginationService;
 
-        public PersonController(ApplicationDbContext context)
+        public PersonController(
+            ApplicationDbContext context,
+            IPaginationService paginationService)
         {
             _context = context;
+            _paginationService = paginationService;
         }
 
         // GET: Person
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(
+            string? searchString,
+            int page = 1,
+            int pageSize = 10)
         {
-            var model = await _context.Persons.ToListAsync();
-            return View(model);
+            var query = _context.Persons
+                .AsNoTracking()
+                .SearchBy(
+                    searchString,
+                    person => person.PersonID,
+                    person => person.FullName,
+                    person => person.Address)
+                .OrderBy(person => person.PersonID);
+
+            var result = await _paginationService.GetPagedDataAsync(
+                query,
+                page,
+                pageSize);
+            result.SearchTerm = searchString?.Trim() ?? string.Empty;
+
+            return View(result);
         }
 
         // GET: Person/Create

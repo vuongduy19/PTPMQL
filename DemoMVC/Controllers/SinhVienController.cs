@@ -3,6 +3,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using DemoMVC.Data;
+using DemoMVC.Extensions;
 using DemoMVC.Models;
 using DemoMVC.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -15,25 +16,42 @@ namespace DemoMVC.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly SinhVienCodeGenerator _codeGenerator;
+        private readonly IPaginationService _paginationService;
 
         public SinhVienController(
             ApplicationDbContext context,
-            SinhVienCodeGenerator codeGenerator)
+            SinhVienCodeGenerator codeGenerator,
+            IPaginationService paginationService)
         {
             _context = context;
             _codeGenerator = codeGenerator;
+            _paginationService = paginationService;
         }
 
         // GET: SinhVien
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(
+            string? searchString,
+            int page = 1,
+            int pageSize = 10)
         {
-            var danhSach = await _context.SinhViens
+            var query = _context.SinhViens
                 .Include(sv => sv.Khoa)
                 .AsNoTracking()
-                .OrderBy(sv => sv.MaSV)
-                .ToListAsync();
+                .SearchBy(
+                    searchString,
+                    sv => sv.MaSV,
+                    sv => sv.HoTen,
+                    sv => sv.MaKhoa,
+                    sv => sv.Khoa!.TenKhoa)
+                .OrderBy(sv => sv.MaSV);
 
-            return View(danhSach);
+            var result = await _paginationService.GetPagedDataAsync(
+                query,
+                page,
+                pageSize);
+            result.SearchTerm = searchString?.Trim() ?? string.Empty;
+
+            return View(result);
         }
 
         // GET: SinhVien/Details/2821050001

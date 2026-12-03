@@ -1,4 +1,4 @@
-@model IEnumerable<DemoMVC.Models.Khoa>
+@model DemoMVC.Models.Common.PagedResult<DemoMVC.Models.Khoa>
 
 @{
     ViewData["Title"] = "Index";
@@ -7,8 +7,13 @@
 <h1>Index</h1>
 
 <p>
-    <a asp-action="Create">Create New</a>
+    <a asp-action="Create" class="btn btn-primary">Create New</a>
 </p>
+<partial name="_ListSearch" model="Model" />
+@if (!Model.Items.Any())
+{
+    <div class="alert alert-info">Không tìm thấy dữ liệu phù hợp.</div>
+}
 <table class="table">
     <thead>
         <tr>
@@ -19,7 +24,7 @@
         </tr>
     </thead>
     <tbody>
-@foreach (var item in Model) {
+@foreach (var item in Model.Items) {
         <tr>
             <td>
                 @Html.DisplayFor(modelItem => item.TenKhoa)
@@ -33,3 +38,4 @@
 }
     </tbody>
 </table>
+<partial name="_Pagination" model="Model" />

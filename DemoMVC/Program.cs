@@ -1,8 +1,10 @@
 
 using Microsoft.EntityFrameworkCore;
 using DemoMVC.Data;
+using DemoMVC.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddScoped<IPaginationService, PaginationService>();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(
