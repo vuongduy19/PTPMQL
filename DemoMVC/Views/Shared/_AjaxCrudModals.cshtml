@@ -1,0 +1,80 @@
+<form id="ajaxCrudToken" class="d-none">
+    @Html.AntiForgeryToken()
+</form>
+
+<div class="modal fade" id="ajaxCrudEditorModal" tabindex="-1"
+     aria-labelledby="ajaxCrudEditorTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <form id="ajaxCrudEditorForm">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="ajaxCrudEditorTitle"></h5>
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="ajaxCrudEditorFields"></div>
+                    <div id="ajaxCrudEditorError"
+                         class="alert alert-danger d-none"
+                         role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary"
+                            data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-primary"
+                            id="ajaxCrudSaveButton">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="ajaxCrudDetailsModal" tabindex="-1"
+     aria-labelledby="ajaxCrudDetailsTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="ajaxCrudDetailsTitle">Chi tiết</h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <dl class="row mb-0" id="ajaxCrudDetailsFields"></dl>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary"
+                        data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="ajaxCrudDeleteModal" tabindex="-1"
+     aria-labelledby="ajaxCrudDeleteTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="ajaxCrudDeleteTitle">Xác nhận xóa</h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                Bạn có chắc chắn muốn xóa <strong id="ajaxCrudDeleteLabel"></strong>?
+                <div id="ajaxCrudDeleteError"
+                     class="alert alert-danger d-none mt-3"
+                     role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary"
+                        data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-danger"
+                        id="ajaxCrudDeleteButton">Xóa</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="ajaxCrudMessage"
+     class="alert d-none mt-3"
+     role="status"
+     aria-live="polite"></div>

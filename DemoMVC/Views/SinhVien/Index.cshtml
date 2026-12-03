@@ -1,60 +1,152 @@
-
 @model DemoMVC.Models.Common.PagedResult<DemoMVC.Models.SinhVien>
 
 @{
     ViewData["Title"] = "Danh sách sinh viên";
+    var khoaOptions = (IEnumerable<DemoMVC.Models.Khoa>)ViewBag.KhoaOptions;
+    var crudConfig = new
+    {
+        listUrl = Url.Action("AjaxList"),
+        detailsUrl = Url.Action("AjaxDetails"),
+        createUrl = Url.Action("AjaxCreate"),
+        updateUrl = Url.Action("AjaxUpdate"),
+        deleteUrl = Url.Action("AjaxDelete"),
+        currentPage = Model.CurrentPage,
+        pageSize = Model.PageSize,
+        searchString = Model.SearchTerm,
+        entityLabel = "sinh viên",
+        keyField = "maSV",
+        sortField = "maSV",
+        sortDescending = false,
+        deleteLabelField = "hoTen",
+        searchFields = new[] { "maSV", "hoTen", "maKhoa", "tenKhoa" },
+        columns = new[]
+        {
+            new { field = "maSV", label = "Mã sinh viên", format = "" },
+            new { field = "hoTen", label = "Họ tên", format = "" },
+            new { field = "ngaySinh", label = "Ngày sinh", format = "date" },
+            new { field = "tenKhoa", label = "Khoa", format = "" }
+        },
+        details = new[]
+        {
+            new { field = "maSV", label = "Mã sinh viên", format = "" },
+            new { field = "hoTen", label = "Họ tên", format = "" },
+            new { field = "ngaySinh", label = "Ngày sinh", format = "date" },
+            new { field = "maKhoa", label = "Mã khoa", format = "" },
+            new { field = "tenKhoa", label = "Khoa", format = "" },
+            new { field = "namNhapHoc", label = "Năm nhập học", format = "" },
+            new { field = "maHeDaoTao", label = "Mã hệ đào tạo", format = "" },
+            new { field = "maNganh", label = "Mã ngành", format = "" }
+        }
+    };
 }
 
 <h1>Danh sách sinh viên</h1>
 
 <p>
-    <a asp-action="Create" class="btn btn-primary">
-        Thêm sinh viên    </a>
+    <button type="button" class="btn btn-primary" data-crud-create>
+        Thêm sinh viên
+    </button>
 </p>
 
 @if (TempData["Success"] != null)
 {
-    <div class="alert alert-success">
-        @TempData["Success"]
-    </div>
+    <div class="alert alert-success">@TempData["Success"]</div>
 }
 
 <partial name="_ListSearch" model="Model" />
 @if (!Model.Items.Any())
 {
-    <div class="alert alert-info">Không tìm thấy dữ liệu phù hợp.</div>
+    <div class="alert alert-info" data-crud-empty>
+        Không tìm thấy dữ liệu phù hợp.
+    </div>
 }
 
-<table class="table table-bordered table-striped">
-    <thead>
-        <tr>
-            <th>Mã sinh viên</th>
-            <th>Họ tên</th>
-            <th>Ngày sinh</th>
-            <th>Khoa</th>
-            <th>Chức năng</th>
-        </tr>
-    </thead>
-    <tbody>
-    @foreach (var item in Model.Items)
-    {
-        <tr>
-            <td>@item.MaSV</td>
-            <td>@item.HoTen</td>
-            <td>
-                @(item.NgaySinh?.ToString("dd/MM/yyyy") ?? "")
-            </td>
-            <td>@(item.Khoa?.TenKhoa ?? "Chưa có khoa")</td>
-            <td>
-                <a asp-action="Details"
-                   asp-route-id="@item.MaSV">Chi tiết</a> |
-                <a asp-action="Edit"
-                   asp-route-id="@item.MaSV">Sửa</a> |
-                <a asp-action="Delete"
-                   asp-route-id="@item.MaSV">Xóa</a>
-            </td>
-        </tr>
-    }
-    </tbody>
-</table>
+<div id="ajaxCrudRoot" data-ajax-crud>
+    <script id="ajaxCrudConfig" type="application/json">
+        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(crudConfig))
+    </script>
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th>Mã sinh viên</th>
+                    <th>Họ tên</th>
+                    <th>Ngày sinh</th>
+                    <th>Khoa</th>
+                    <th>Chức năng</th>
+                </tr>
+            </thead>
+            <tbody data-crud-rows>
+                @foreach (var item in Model.Items)
+                {
+                    <tr data-record-id="@item.MaSV">
+                        <td>@item.MaSV</td>
+                        <td>@item.HoTen</td>
+                        <td>@(item.NgaySinh?.ToString("dd/MM/yyyy") ?? "")</td>
+                        <td>@(item.Khoa?.TenKhoa ?? "Chưa có khoa")</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-info me-1"
+                                    data-crud-action="details" data-id="@item.MaSV">Xem</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                                    data-crud-action="edit" data-id="@item.MaSV">Sửa</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    data-crud-action="delete" data-id="@item.MaSV">Xóa</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <template id="ajaxCrudFieldTemplate">
+        <div class="mb-3" data-field-container>
+            <label for="HoTen" class="form-label">Họ tên</label>
+            <input id="HoTen" name="HoTen" class="form-control"
+                   maxlength="100" required placeholder="Nhập họ tên" />
+            <div class="invalid-feedback" data-validation-for="HoTen"></div>
+        </div>
+        <div class="mb-3" data-field-container>
+            <label for="NgaySinh" class="form-label">Ngày sinh</label>
+            <input id="NgaySinh" name="NgaySinh" type="date" class="form-control" />
+            <div class="invalid-feedback" data-validation-for="NgaySinh"></div>
+        </div>
+        <div class="mb-3" data-field-container>
+            <label for="MaKhoa" class="form-label">Khoa</label>
+            <select id="MaKhoa" name="MaKhoa" class="form-select" required>
+                <option value="">-- Chọn khoa --</option>
+                @foreach (var khoa in khoaOptions)
+                {
+                    <option value="@khoa.MaKhoa">@khoa.TenKhoa</option>
+                }
+            </select>
+            <div class="invalid-feedback" data-validation-for="MaKhoa"></div>
+        </div>
+        <div class="mb-3" data-field-container>
+            <label for="NamNhapHoc" class="form-label">Năm nhập học</label>
+            <input id="NamNhapHoc" name="NamNhapHoc" type="number" class="form-control"
+                   min="2000" max="2100" value="2028" required
+                   data-value-type="number" data-create-only="true" />
+            <div class="invalid-feedback" data-validation-for="NamNhapHoc"></div>
+        </div>
+        <div class="mb-3" data-field-container>
+            <label for="MaHeDaoTao" class="form-label">Mã hệ đào tạo</label>
+            <input id="MaHeDaoTao" name="MaHeDaoTao" class="form-control"
+                   minlength="2" maxlength="2" value="21" required
+                   data-create-only="true" />
+            <div class="invalid-feedback" data-validation-for="MaHeDaoTao"></div>
+        </div>
+        <div class="mb-3" data-field-container>
+            <label for="MaNganh" class="form-label">Mã ngành</label>
+            <input id="MaNganh" name="MaNganh" class="form-control"
+                   minlength="2" maxlength="2" value="05" required
+                   data-create-only="true" />
+            <div class="invalid-feedback" data-validation-for="MaNganh"></div>
+        </div>
+    </template>
+</div>
+
 <partial name="_Pagination" model="Model" />
+<partial name="_AjaxCrudModals" />
+
+@section Scripts {
+    <script src="~/js/ajax-crud.js" asp-append-version="true"></script>
+}

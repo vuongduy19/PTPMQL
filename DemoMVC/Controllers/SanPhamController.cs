@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using DemoMVC.Data;
 using DemoMVC.Extensions;
 using DemoMVC.Models;
+using DemoMVC.Models.ViewModels;
 using DemoMVC.Services;
 
 namespace DemoMVC.Controllers
@@ -12,13 +13,16 @@ namespace DemoMVC.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IPaginationService _paginationService;
+        private readonly ILogger<SanPhamController> _logger;
 
         public SanPhamController(
             ApplicationDbContext context,
-            IPaginationService paginationService)
+            IPaginationService paginationService,
+            ILogger<SanPhamController> logger)
         {
             _context = context;
             _paginationService = paginationService;
+            _logger = logger;
         }
 
         // Hiển thị giao diện
@@ -52,102 +56,189 @@ namespace DemoMVC.Controllers
             var data = await _context.SanPhams
                 .AsNoTracking()
                 .OrderByDescending(x => x.Id)
+                .Select(x => new SanPhamResponse(
+                    x.Id,
+                    x.TenSanPham,
+                    x.Gia,
+                    x.SoLuong,
+                    x.MoTa))
                 .ToListAsync();
 
             return Json(data);
         }
 
+        [HttpGet]
+        public async Task<IActionResult> AjaxList(
+            string? searchString,
+            int page = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default)
+        {
+            var query = _context.SanPhams
+                .AsNoTracking()
+                .SearchBy(
+                    searchString,
+                    sanPham => sanPham.TenSanPham,
+                    sanPham => sanPham.MoTa,
+                    sanPham => sanPham.Id.ToString())
+                .OrderByDescending(sanPham => sanPham.Id);
+
+            var paged = await _paginationService.GetPagedDataAsync(
+                query,
+                page,
+                pageSize,
+                cancellationToken);
+
+            return Ok(new AjaxPagedResponse<SanPhamResponse>(
+                paged.Items.Select(sanPham => new SanPhamResponse(
+                    sanPham.Id,
+                    sanPham.TenSanPham,
+                    sanPham.Gia,
+                    sanPham.SoLuong,
+                    sanPham.MoTa)).ToArray(),
+                paged.TotalItems,
+                paged.CurrentPage,
+                paged.PageSize,
+                paged.TotalPages));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> AjaxDetails(
+            int id,
+            CancellationToken cancellationToken)
+        {
+            var sanPham = await _context.SanPhams
+                .AsNoTracking()
+                .FirstOrDefaultAsync(product => product.Id == id, cancellationToken);
+
+            return sanPham == null
+                ? NotFound(new { message = "Không tìm thấy sản phẩm." })
+                : Ok(new SanPhamResponse(
+                    sanPham.Id,
+                    sanPham.TenSanPham,
+                    sanPham.Gia,
+                    sanPham.SoLuong,
+                    sanPham.MoTa));
+        }
+
         // CREATE: Thêm sản phẩm
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([FromBody] SanPham model)
+        public async Task<IActionResult> Create(
+            [FromBody] SaveSanPhamRequest request,
+            CancellationToken cancellationToken)
         {
             if (!ModelState.IsValid)
             {
-                return BadRequest(new
-                {
-                    message = "Dữ liệu không hợp lệ"
-                });
+                return ValidationProblem(ModelState);
             }
 
-            model.Id = 0;
-
-            _context.SanPhams.Add(model);
-            await _context.SaveChangesAsync();
-
-            return Ok(new
+            var sanPham = new SanPham
             {
-                message = "Thêm sản phẩm thành công!"
-            });
+                TenSanPham = request.TenSanPham,
+                Gia = request.Gia!.Value,
+                SoLuong = request.SoLuong!.Value,
+                MoTa = request.MoTa
+            };
+
+            _context.SanPhams.Add(sanPham);
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception)
+            {
+                _logger.LogError(exception, "Unable to create SanPham.");
+                return Problem(
+                    statusCode: StatusCodes.Status500InternalServerError,
+                    title: "Không thể lưu sản phẩm.",
+                    detail: "Đã xảy ra lỗi khi lưu dữ liệu.");
+            }
+
+            return Ok(new SanPhamResponse(
+                sanPham.Id,
+                sanPham.TenSanPham,
+                sanPham.Gia,
+                sanPham.SoLuong,
+                sanPham.MoTa));
         }
 
         // UPDATE: Cập nhật sản phẩm
-        [HttpPut]
+        [AcceptVerbs("POST", "PUT")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Update(
-            int id, [FromBody] SanPham model)
+            int id,
+            [FromBody] SaveSanPhamRequest request,
+            CancellationToken cancellationToken)
         {
-            if (id != model.Id)
-            {
-                return BadRequest(new
-                {
-                    message = "Mã sản phẩm không hợp lệ"
-                });
-            }
-
             if (!ModelState.IsValid)
             {
-                return BadRequest(new
-                {
-                    message = "Dữ liệu không hợp lệ"
-                });
+                return ValidationProblem(ModelState);
             }
 
-            var sanPham = await _context.SanPhams.FindAsync(id);
+            var sanPham = await _context.SanPhams
+                .FirstOrDefaultAsync(product => product.Id == id, cancellationToken);
 
             if (sanPham == null)
             {
-                return NotFound(new
-                {
-                    message = "Không tìm thấy sản phẩm"
-                });
+                return NotFound(new { message = "Không tìm thấy sản phẩm." });
             }
 
-            sanPham.TenSanPham = model.TenSanPham;
-            sanPham.Gia = model.Gia;
-            sanPham.SoLuong = model.SoLuong;
-            sanPham.MoTa = model.MoTa;
-
-            await _context.SaveChangesAsync();
-
-            return Ok(new
+            sanPham.TenSanPham = request.TenSanPham;
+            sanPham.Gia = request.Gia!.Value;
+            sanPham.SoLuong = request.SoLuong!.Value;
+            sanPham.MoTa = request.MoTa;
+            try
             {
-                message = "Cập nhật sản phẩm thành công!"
-            });
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception)
+            {
+                _logger.LogError(exception, "Unable to update SanPham {ProductId}.", id);
+                return Problem(
+                    statusCode: StatusCodes.Status500InternalServerError,
+                    title: "Không thể cập nhật sản phẩm.",
+                    detail: "Đã xảy ra lỗi khi lưu dữ liệu.");
+            }
+
+            return Ok(new SanPhamResponse(
+                sanPham.Id,
+                sanPham.TenSanPham,
+                sanPham.Gia,
+                sanPham.SoLuong,
+                sanPham.MoTa));
         }
 
         // DELETE: Xóa sản phẩm
-        [HttpDelete]
+        [AcceptVerbs("POST", "DELETE")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(
+            int id,
+            CancellationToken cancellationToken)
         {
-            var sanPham = await _context.SanPhams.FindAsync(id);
+            var sanPham = await _context.SanPhams
+                .FirstOrDefaultAsync(product => product.Id == id, cancellationToken);
 
             if (sanPham == null)
             {
-                return NotFound(new
-                {
-                    message = "Không tìm thấy sản phẩm"
-                });
+                return NotFound(new { message = "Không tìm thấy sản phẩm." });
             }
 
             _context.SanPhams.Remove(sanPham);
-            await _context.SaveChangesAsync();
-
-            return Ok(new
+            try
             {
-                message = "Xóa sản phẩm thành công!"
-            });
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception)
+            {
+                _logger.LogError(exception, "Unable to delete SanPham {ProductId}.", id);
+                return Problem(
+                    statusCode: StatusCodes.Status500InternalServerError,
+                    title: "Không thể xóa sản phẩm.",
+                    detail: "Đã xảy ra lỗi khi lưu dữ liệu.");
+            }
+
+            return Ok(new { message = "Đã xóa sản phẩm." });
         }
     }
 }

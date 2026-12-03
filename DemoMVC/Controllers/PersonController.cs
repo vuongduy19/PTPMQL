@@ -4,6 +4,7 @@ using DemoMVC.Models;
 using DemoMVC.Data;
 using DemoMVC.Extensions;
 using DemoMVC.Services;
+using DemoMVC.Models.ViewModels;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using System.Threading.Tasks;
@@ -17,13 +18,16 @@ namespace DemoMVC.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IPaginationService _paginationService;
+        private readonly ILogger<PersonController> _logger;
 
         public PersonController(
             ApplicationDbContext context,
-            IPaginationService paginationService)
+            IPaginationService paginationService,
+            ILogger<PersonController> logger)
         {
             _context = context;
             _paginationService = paginationService;
+            _logger = logger;
         }
 
         // GET: Person
@@ -48,6 +52,171 @@ namespace DemoMVC.Controllers
             result.SearchTerm = searchString?.Trim() ?? string.Empty;
 
             return View(result);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> AjaxList(
+            string? searchString,
+            int page = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default)
+        {
+            var query = _context.Persons
+                .AsNoTracking()
+                .SearchBy(
+                    searchString,
+                    person => person.PersonID,
+                    person => person.FullName,
+                    person => person.Address)
+                .OrderBy(person => person.PersonID);
+
+            var paged = await _paginationService.GetPagedDataAsync(
+                query,
+                page,
+                pageSize,
+                cancellationToken);
+
+            return Ok(new AjaxPagedResponse<PersonResponse>(
+                paged.Items.Select(person => new PersonResponse(
+                    person.PersonID!,
+                    person.FullName,
+                    person.Address)).ToArray(),
+                paged.TotalItems,
+                paged.CurrentPage,
+                paged.PageSize,
+                paged.TotalPages));
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> AjaxDetails(
+            string id,
+            CancellationToken cancellationToken)
+        {
+            var person = await _context.Persons
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.PersonID == id, cancellationToken);
+
+            return person == null
+                ? NotFound(new { message = "Không tìm thấy người." })
+                : Ok(new PersonResponse(
+                    person.PersonID!,
+                    person.FullName,
+                    person.Address));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AjaxCreate(
+            [FromBody] CreatePersonRequest request,
+            CancellationToken cancellationToken)
+        {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
+            if (await _context.Persons.AnyAsync(
+                    person => person.PersonID == request.PersonID,
+                    cancellationToken))
+            {
+                return Conflict(new { message = "Mã người đã tồn tại." });
+            }
+
+            var person = new Person
+            {
+                PersonID = request.PersonID,
+                FullName = request.FullName,
+                Address = request.Address
+            };
+
+            _context.Persons.Add(person);
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception)
+            {
+                _logger.LogError(exception, "Unable to create Person.");
+                return Problem(
+                    statusCode: StatusCodes.Status500InternalServerError,
+                    title: "Không thể lưu người.",
+                    detail: "Đã xảy ra lỗi khi lưu dữ liệu.");
+            }
+
+            return Ok(new PersonResponse(
+                person.PersonID!,
+                person.FullName,
+                person.Address));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AjaxUpdate(
+            string id,
+            [FromBody] UpdatePersonRequest request,
+            CancellationToken cancellationToken)
+        {
+            if (!ModelState.IsValid)
+            {
+                return ValidationProblem(ModelState);
+            }
+
+            var person = await _context.Persons
+                .FirstOrDefaultAsync(p => p.PersonID == id, cancellationToken);
+            if (person == null)
+            {
+                return NotFound(new { message = "Không tìm thấy người." });
+            }
+
+            person.FullName = request.FullName;
+            person.Address = request.Address;
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception)
+            {
+                _logger.LogError(exception, "Unable to update Person {PersonId}.", id);
+                return Problem(
+                    statusCode: StatusCodes.Status500InternalServerError,
+                    title: "Không thể cập nhật người.",
+                    detail: "Đã xảy ra lỗi khi lưu dữ liệu.");
+            }
+
+            return Ok(new PersonResponse(
+                person.PersonID!,
+                person.FullName,
+                person.Address));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AjaxDelete(
+            string id,
+            CancellationToken cancellationToken)
+        {
+            var person = await _context.Persons
+                .FirstOrDefaultAsync(p => p.PersonID == id, cancellationToken);
+            if (person == null)
+            {
+                return NotFound(new { message = "Không tìm thấy người." });
+            }
+
+            _context.Persons.Remove(person);
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception)
+            {
+                _logger.LogError(exception, "Unable to delete Person {PersonId}.", id);
+                return Problem(
+                    statusCode: StatusCodes.Status500InternalServerError,
+                    title: "Không thể xóa người.",
+                    detail: "Đã xảy ra lỗi khi lưu dữ liệu.");
+            }
+
+            return Ok(new { message = "Đã xóa người." });
         }
 
         // GET: Person/Create

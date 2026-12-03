@@ -1,65 +1,114 @@
 @model DemoMVC.Models.Common.PagedResult<DemoMVC.Models.Person>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Danh sách người";
+    var crudConfig = new
+    {
+        listUrl = Url.Action("AjaxList"),
+        detailsUrl = Url.Action("AjaxDetails"),
+        createUrl = Url.Action("AjaxCreate"),
+        updateUrl = Url.Action("AjaxUpdate"),
+        deleteUrl = Url.Action("AjaxDelete"),
+        currentPage = Model.CurrentPage,
+        pageSize = Model.PageSize,
+        searchString = Model.SearchTerm,
+        entityLabel = "người",
+        keyField = "personID",
+        sortField = "personID",
+        sortDescending = false,
+        deleteLabelField = "fullName",
+        searchFields = new[] { "personID", "fullName", "address" },
+        columns = new[]
+        {
+            new { field = "personID", label = "Mã người" },
+            new { field = "fullName", label = "Họ tên" },
+            new { field = "address", label = "Địa chỉ" }
+        },
+        details = new[]
+        {
+            new { field = "personID", label = "Mã người" },
+            new { field = "fullName", label = "Họ tên" },
+            new { field = "address", label = "Địa chỉ" }
+        }
+    };
 }
 
-<h1>Index</h1>
+<h1>Danh sách người</h1>
 
 <p>
-    <a asp-action="Create" class="btn btn-primary">Create New</a>
+    <button type="button" class="btn btn-primary" data-crud-create>
+        Thêm người
+    </button>
 </p>
+
 <partial name="_ListSearch" model="Model" />
 @if (!Model.Items.Any())
 {
-    <div class="alert alert-info">Không tìm thấy dữ liệu phù hợp.</div>
+    <div class="alert alert-info" data-crud-empty>
+        Không tìm thấy dữ liệu phù hợp.
+    </div>
 }
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.FullName)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Address)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-@foreach (var item in Model.Items) {
-        <tr>
-            <td>
-                @Html.DisplayFor(modelItem => item.FullName)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Address)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.PersonID">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.PersonID">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.PersonID">Delete</a>
-            </td>
-        </tr>
-}
-    </tbody>
-</table>
+
+<div id="ajaxCrudRoot" data-ajax-crud>
+    <script id="ajaxCrudConfig" type="application/json">
+        @Html.Raw(System.Text.Json.JsonSerializer.Serialize(crudConfig))
+    </script>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>Mã người</th>
+                    <th>Họ tên</th>
+                    <th>Địa chỉ</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody data-crud-rows>
+                @foreach (var item in Model.Items)
+                {
+                    <tr data-record-id="@item.PersonID">
+                        <td>@item.PersonID</td>
+                        <td>@item.FullName</td>
+                        <td>@item.Address</td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-info me-1"
+                                    data-crud-action="details" data-id="@item.PersonID">Xem</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                                    data-crud-action="edit" data-id="@item.PersonID">Sửa</button>
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    data-crud-action="delete" data-id="@item.PersonID">Xóa</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <template id="ajaxCrudFieldTemplate">
+        <div class="mb-3" data-field-container>
+            <label for="PersonID" class="form-label">Mã người</label>
+            <input id="PersonID" name="PersonID" class="form-control"
+                   required data-key="true" data-create-only="true"
+                   placeholder="Nhập mã người" />
+            <div class="invalid-feedback" data-validation-for="PersonID"></div>
+        </div>
+        <div class="mb-3" data-field-container>
+            <label for="FullName" class="form-label">Họ tên</label>
+            <input id="FullName" name="FullName" class="form-control"
+                   placeholder="Nhập họ tên" />
+            <div class="invalid-feedback" data-validation-for="FullName"></div>
+        </div>
+        <div class="mb-3" data-field-container>
+            <label for="Address" class="form-label">Địa chỉ</label>
+            <input id="Address" name="Address" class="form-control"
+                   placeholder="Nhập địa chỉ" />
+            <div class="invalid-feedback" data-validation-for="Address"></div>
+        </div>
+    </template>
+</div>
+
 <partial name="_Pagination" model="Model" />
+<partial name="_AjaxCrudModals" />
 
-
-@{
-    ViewData["Title"] = "Index";
+@section Scripts {
+    <script src="~/js/ajax-crud.js" asp-append-version="true"></script>
 }
-<form asp-action="Index">
-    <label> Nhap ID :</label>
-    <input type="text" name = "PersonID">
-
-    <label> Nhap ho ten :</label>
-    <input type="text" name = "FullName">
-
-    <label> Nhap dia chi :</label>
-    <input type="text" name ="Address">
-
-    <input type="submit" value="Gui du lieu">
-</form>
-<h1>@ViewBag.Message</h1>

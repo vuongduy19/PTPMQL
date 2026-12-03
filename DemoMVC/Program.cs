@@ -14,6 +14,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     ));
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddAntiforgery(options =>
+    options.HeaderName = "RequestVerificationToken");
 
 builder.Services.AddScoped<DemoMVC.Services.SinhVienCodeGenerator>();
 

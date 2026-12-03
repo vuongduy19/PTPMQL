@@ -1,152 +1,130 @@
-
 @model DemoMVC.Models.Common.PagedResult<DemoMVC.Models.SanPham>
 
 @{
     ViewData["Title"] = "Quản lý sản phẩm";
+    var crudConfig = new
+    {
+        listUrl = Url.Action("AjaxList"),
+        detailsUrl = Url.Action("AjaxDetails"),
+        createUrl = Url.Action("Create"),
+        updateUrl = Url.Action("Update"),
+        deleteUrl = Url.Action("Delete"),
+        currentPage = Model.CurrentPage,
+        pageSize = Model.PageSize,
+        searchString = Model.SearchTerm,
+        entityLabel = "sản phẩm",
+        keyField = "id",
+        sortField = "id",
+        sortDescending = true,
+        deleteLabelField = "tenSanPham",
+        searchFields = new[] { "id", "tenSanPham", "moTa" },
+        columns = new[]
+        {
+            new { field = "id", label = "Mã", format = "" },
+            new { field = "tenSanPham", label = "Tên sản phẩm", format = "" },
+            new { field = "gia", label = "Giá", format = "currency" },
+            new { field = "soLuong", label = "Số lượng", format = "" },
+            new { field = "moTa", label = "Mô tả", format = "" }
+        },
+        details = new[]
+        {
+            new { field = "id", label = "Mã", format = "" },
+            new { field = "tenSanPham", label = "Tên sản phẩm", format = "" },
+            new { field = "gia", label = "Giá", format = "currency" },
+            new { field = "soLuong", label = "Số lượng", format = "" },
+            new { field = "moTa", label = "Mô tả", format = "" }
+        }
+    };
 }
 
 <div class="container mt-4">
-
-    <h2 class="text-center mb-4">
-        QUẢN LÝ SẢN PHẨM
-    </h2>
-
-    <div class="d-flex justify-content-end mb-3">
-        <button type="button"
-                class="btn btn-primary"
-                onclick="openCreateModal()">
-            + Thêm sản phẩm
+    <h1 class="text-center mb-4">Quản lý sản phẩm</h1>
+    <p>
+        <button type="button" class="btn btn-primary" data-crud-create>
+            Thêm sản phẩm
         </button>
-    </div>
+    </p>
 
     <partial name="_ListSearch" model="Model" />
     @if (!Model.Items.Any())
     {
-        <div class="alert alert-info">Không tìm thấy dữ liệu phù hợp.</div>
+        <div class="alert alert-info" data-crud-empty>
+            Không tìm thấy dữ liệu phù hợp.
+        </div>
     }
 
-    <div class="table-responsive">
-        <table class="table table-bordered table-hover">
-            <thead class="table-dark">
-                <tr>
-                    <th>Mã</th>
-                    <th>Tên sản phẩm</th>
-                    <th>Giá</th>
-                    <th>Số lượng</th>
-                    <th>Mô tả</th>
-                    <th>Chức năng</th>
-                </tr>
-            </thead>
-
-            <tbody id="productTable">
-                @foreach (var item in Model.Items)
-                {
+    <div id="ajaxCrudRoot" data-ajax-crud>
+        <script id="ajaxCrudConfig" type="application/json">
+            @Html.Raw(System.Text.Json.JsonSerializer.Serialize(crudConfig))
+        </script>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-dark">
                     <tr>
-                        <td>@item.Id</td>
-                        <td>@item.TenSanPham</td>
-                        <td>@item.Gia.ToString("N0") đ</td>
-                        <td>@item.SoLuong</td>
-                        <td>@item.MoTa</td>
-                        <td>
-                            <button type="button"
-                                    class="btn btn-warning btn-sm me-2"
-                                    onclick="editProduct(this)"
-                                    data-id="@item.Id"
-                                    data-name="@item.TenSanPham"
-                                    data-price="@item.Gia.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                                    data-quantity="@item.SoLuong"
-                                    data-description="@item.MoTa">Sửa</button>
-                            <button type="button"
-                                    class="btn btn-danger btn-sm"
-                                    onclick="deleteProduct(@item.Id)">Xóa</button>
-                        </td>
+                        <th>Mã</th>
+                        <th>Tên sản phẩm</th>
+                        <th>Giá</th>
+                        <th>Số lượng</th>
+                        <th>Mô tả</th>
+                        <th>Chức năng</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody data-crud-rows>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr data-record-id="@item.Id">
+                            <td>@item.Id</td>
+                            <td>@item.TenSanPham</td>
+                            <td>@item.Gia.ToString("N0") đ</td>
+                            <td>@item.SoLuong</td>
+                            <td>@item.MoTa</td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-outline-info me-1"
+                                        data-crud-action="details" data-id="@item.Id">Xem</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary me-1"
+                                        data-crud-action="edit" data-id="@item.Id">Sửa</button>
+                                <button type="button" class="btn btn-sm btn-outline-danger"
+                                        data-crud-action="delete" data-id="@item.Id">Xóa</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <template id="ajaxCrudFieldTemplate">
+            <div class="mb-3" data-field-container>
+                <label for="TenSanPham" class="form-label">Tên sản phẩm</label>
+                <input id="TenSanPham" name="TenSanPham" class="form-control"
+                       maxlength="100" required placeholder="Nhập tên sản phẩm" />
+                <div class="invalid-feedback" data-validation-for="TenSanPham"></div>
+            </div>
+            <div class="mb-3" data-field-container>
+                <label for="Gia" class="form-label">Giá</label>
+                <input id="Gia" name="Gia" type="number" class="form-control"
+                       min="0" max="999999999" step="0.01" required
+                       data-value-type="number" placeholder="Nhập giá" />
+                <div class="invalid-feedback" data-validation-for="Gia"></div>
+            </div>
+            <div class="mb-3" data-field-container>
+                <label for="SoLuong" class="form-label">Số lượng</label>
+                <input id="SoLuong" name="SoLuong" type="number" class="form-control"
+                       min="0" max="1000000" step="1" required
+                       data-value-type="number" placeholder="Nhập số lượng" />
+                <div class="invalid-feedback" data-validation-for="SoLuong"></div>
+            </div>
+            <div class="mb-3" data-field-container>
+                <label for="MoTa" class="form-label">Mô tả</label>
+                <textarea id="MoTa" name="MoTa" class="form-control"
+                          maxlength="500" placeholder="Nhập mô tả"></textarea>
+                <div class="invalid-feedback" data-validation-for="MoTa"></div>
+            </div>
+        </template>
     </div>
     <partial name="_Pagination" model="Model" />
 </div>
 
-<!-- Modal thêm / sửa -->
-<div class="modal fade" id="productModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-
-            <div class="modal-header">
-                <h5 class="modal-title" id="modalTitle">
-                    Thêm sản phẩm
-                </h5>
-
-                <button type="button"
-                        class="btn-close"
-                        data-bs-dismiss="modal">
-                </button>
-            </div>
-
-            <div class="modal-body">
-
-                <input type="hidden" id="Id" />
-
-                <div class="mb-3">
-                    <label class="form-label">Tên sản phẩm</label>
-                    <input type="text"
-                           id="TenSanPham"
-                           class="form-control" />
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Giá</label>
-                    <input type="number"
-                           id="Gia"
-                           class="form-control"
-                           min="0"
-                           step="0.01" />
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Số lượng</label>
-                    <input type="number"
-                           id="SoLuong"
-                           class="form-control"
-                           min="0"
-                           step="1" />
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Mô tả</label>
-                    <textarea id="MoTa"
-                              class="form-control"></textarea>
-                </div>
-
-                <div id="errorMessage"
-                     class="text-danger mb-2">
-                </div>
-
-            </div>
-
-            <div class="modal-footer">
-                <button class="btn btn-secondary"
-                        data-bs-dismiss="modal">
-                    Đóng
-                </button>
-
-                <button class="btn btn-primary"
-                        onclick="saveProduct()">
-                    Lưu
-                </button>
-            </div>
-
-        </div>
-    </div>
-</div>
-
-<!-- Token chống giả mạo request -->
-<form id="antiForgeryForm">
-    @Html.AntiForgeryToken()
-</form>
+<partial name="_AjaxCrudModals" />
 
 @section Scripts {
-    <script src="~/js/sanpham.js"
-            asp-append-version="true"></script>
+    <script src="~/js/ajax-crud.js" asp-append-version="true"></script>
 }

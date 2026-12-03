@@ -111,6 +111,32 @@ namespace DemoMVC.Migrations
                     b.ToTable("persons");
                 });
 
+            modelBuilder.Entity("DemoMVC.Models.SanPham", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Gia")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MoTa")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SoLuong")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TenSanPham")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SanPhams");
+                });
+
             modelBuilder.Entity("DemoMVC.Models.SinhVien", b =>
                 {
                     b.Property<string>("MaSV")
