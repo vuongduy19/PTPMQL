@@ -1,0 +1,14 @@
+@model DemoMVC.Models.ViewModels.AccountStatusViewModel
+@{
+    ViewData["Title"] = "Email confirmation";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <h1>Email confirmation</h1>
+        <div class="alert @(Model.Succeeded ? "alert-success" : "alert-danger")" role="alert">
+            @Model.Message
+        </div>
+        <a asp-action="Login" class="btn btn-primary">Back to sign in</a>
+    </div>
+</div>
