@@ -1,5 +1,6 @@
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using DemoMVC.Data;
 using DemoMVC.Extensions;
@@ -9,6 +10,7 @@ using DemoMVC.Services;
 
 namespace DemoMVC.Controllers
 {
+    [Authorize(Roles = IdentityRoles.Admin)]
     public class SanPhamController : Controller
     {
         private readonly ApplicationDbContext _context;

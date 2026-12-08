@@ -1,0 +1,80 @@
+@model DemoMVC.Models.ViewModels.AdminUserDetailsViewModel
+@{
+    ViewData["Title"] = "User details";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <h1 class="mb-0">User details</h1>
+    <a asp-action="Index" class="btn btn-outline-secondary">Back to users</a>
+</div>
+
+@if (TempData["AdminMessage"] is string message)
+{
+    var isError = TempData["AdminMessageIsError"]?.ToString() == "True";
+    <div class="alert @(isError ? "alert-danger" : "alert-success")" role="status">@message</div>
+}
+
+<dl class="row">
+    <dt class="col-sm-3">Username</dt>
+    <dd class="col-sm-9">@Model.UserName</dd>
+    <dt class="col-sm-3">Email</dt>
+    <dd class="col-sm-9">@Model.Email</dd>
+    <dt class="col-sm-3">Email confirmed</dt>
+    <dd class="col-sm-9">@(Model.EmailConfirmed ? "Yes" : "No")</dd>
+    <dt class="col-sm-3">Full name</dt>
+    <dd class="col-sm-9">@Model.FullName</dd>
+    <dt class="col-sm-3">Phone number</dt>
+    <dd class="col-sm-9">@Model.PhoneNumber</dd>
+    <dt class="col-sm-3">Address</dt>
+    <dd class="col-sm-9">@Model.Address</dd>
+    <dt class="col-sm-3">Date of birth</dt>
+    <dd class="col-sm-9">@Model.DateOfBirth?.ToString("d")</dd>
+    <dt class="col-sm-3">Account status</dt>
+    <dd class="col-sm-9">@(Model.IsLockedOut ? $"Locked until {Model.LockoutEnd:u}" : "Active")</dd>
+    <dt class="col-sm-3">Roles</dt>
+    <dd class="col-sm-9">@string.Join(", ", Model.Roles)</dd>
+</dl>
+
+<div class="d-flex flex-wrap gap-2 mb-4">
+    @if (Model.IsLockedOut)
+    {
+        <form asp-action="UnlockUser" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-success">Unlock account</button>
+        </form>
+    }
+    else
+    {
+        <form asp-action="LockUser" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-warning">Lock account</button>
+        </form>
+    }
+</div>
+
+<section aria-labelledby="manage-roles-heading">
+    <h2 id="manage-roles-heading" class="h4">Manage roles</h2>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        @foreach (var role in Model.Roles)
+        {
+            <form asp-action="RemoveRole" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 align-items-center">
+                <input type="hidden" name="roleName" value="@role" />
+                <span class="badge text-bg-secondary">@role</span>
+                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+            </form>
+        }
+    </div>
+    <form asp-action="AddRole" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end">
+        <div class="col-sm-6 col-md-4">
+            <label for="roleName" class="form-label">Assign role</label>
+            <select id="roleName" name="roleName" class="form-select" required>
+                <option value="">Select a role</option>
+                @foreach (var role in Model.AvailableRoles.Where(role => !Model.Roles.Contains(role)))
+                {
+                    <option value="@role">@role</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Assign</button>
+        </div>
+    </form>
+</section>

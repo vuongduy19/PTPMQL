@@ -24,6 +24,11 @@
                 <span asp-validation-for="FullName" class="text-danger"></span>
             </div>
             <div class="mb-3">
+                <label asp-for="PhoneNumber" class="form-label"></label>
+                <input asp-for="PhoneNumber" class="form-control" autocomplete="tel" />
+                <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
                 <label asp-for="Address" class="form-label"></label>
                 <input asp-for="Address" class="form-control" autocomplete="street-address" />
                 <span asp-validation-for="Address" class="text-danger"></span>

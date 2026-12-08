@@ -1,5 +1,4 @@
 using System.Net.Sockets;
-using System.Security.Authentication;
 using DemoMVC.Configuration;
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -101,7 +100,7 @@ public sealed class EmailService : IEmailService
                     cancellationToken);
             }
 
-            await client.SendAsync(message, cancellationToken);
+            await client.SendAsync(new SmtpSendRequest(message), cancellationToken);
             await client.DisconnectAsync(true, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -109,11 +108,12 @@ public sealed class EmailService : IEmailService
             throw;
         }
         catch (Exception exception) when (
-            exception is SmtpException
+            exception is SmtpCommandException
+                or SmtpProtocolException
                 or IOException
                 or SocketException
-                or AuthenticationException
-                or MailKit.Security.AuthenticationException)
+                or MailKit.Security.AuthenticationException
+                or System.Security.Authentication.AuthenticationException)
         {
             _logger.LogError(
                 "SMTP delivery failed ({ExceptionType}).",

@@ -1,5 +1,6 @@
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using DemoMVC.Models;
 using DemoMVC.Data;
 using DemoMVC.Extensions;
@@ -13,7 +14,7 @@ using SQLitePCL;
 namespace DemoMVC.Controllers
 {
 
-    
+    [Authorize(Roles = IdentityRoles.Admin)]
     public class PersonController : Controller
     {
         private readonly ApplicationDbContext _context;

@@ -7,12 +7,14 @@ using DemoMVC.Extensions;
 using DemoMVC.Models;
 using DemoMVC.Models.ViewModels;
 using DemoMVC.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace DemoMVC.Controllers
 {
+    [Authorize(Roles = IdentityRoles.Admin)]
     public class SinhVienController : Controller
     {
         private readonly ApplicationDbContext _context;

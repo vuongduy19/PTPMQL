@@ -13,11 +13,11 @@ using Microsoft.Extensions.Options;
 
 namespace DemoMVC.Controllers;
 
-[AllowAnonymous]
 public sealed class AccountController : Controller
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly RoleManager<IdentityRole> _roleManager;
     private readonly IEmailService _emailService;
     private readonly EmailSettings _emailSettings;
     private readonly IHostEnvironment _environment;
@@ -26,6 +26,7 @@ public sealed class AccountController : Controller
     public AccountController(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
+        RoleManager<IdentityRole> roleManager,
         IEmailService emailService,
         IOptions<EmailSettings> emailSettings,
         IHostEnvironment environment,
@@ -33,6 +34,7 @@ public sealed class AccountController : Controller
     {
         _userManager = userManager;
         _signInManager = signInManager;
+        _roleManager = roleManager;
         _emailService = emailService;
         _emailSettings = emailSettings.Value;
         _environment = environment;
@@ -40,12 +42,14 @@ public sealed class AccountController : Controller
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public IActionResult Register()
     {
         return View();
     }
 
     [HttpPost]
+    [AllowAnonymous]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("account-email")]
     public async Task<IActionResult> Register(
@@ -57,11 +61,37 @@ public sealed class AccountController : Controller
             return View(model);
         }
 
+        if (!await _roleManager.RoleExistsAsync(IdentityRoles.User))
+        {
+            ModelState.AddModelError(
+                string.Empty,
+                "The default user role is not available. Contact an administrator.");
+            return View(model);
+        }
+
+        var normalizedUserName = model.UserName.Trim();
+        var normalizedEmail = model.Email.Trim();
+        if (await _userManager.FindByNameAsync(normalizedUserName) is not null)
+        {
+            ModelState.AddModelError(nameof(model.UserName), "This username is already in use.");
+        }
+
+        if (await _userManager.FindByEmailAsync(normalizedEmail) is not null)
+        {
+            ModelState.AddModelError(nameof(model.Email), "This email address is already in use.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
         var user = new ApplicationUser
         {
-            UserName = model.UserName.Trim(),
-            Email = model.Email.Trim(),
+            UserName = normalizedUserName,
+            Email = normalizedEmail,
             FullName = model.FullName.Trim(),
+            PhoneNumber = model.PhoneNumber?.Trim(),
             Address = model.Address?.Trim(),
             DateOfBirth = model.DateOfBirth,
             EmailConfirmed = false
@@ -71,6 +101,22 @@ public sealed class AccountController : Controller
         if (!createResult.Succeeded)
         {
             AddIdentityErrors(createResult);
+            return View(model);
+        }
+
+        var roleResult = await _userManager.AddToRoleAsync(user, IdentityRoles.User);
+        if (!roleResult.Succeeded)
+        {
+            AddIdentityErrors(roleResult);
+            var deleteResult = await _userManager.DeleteAsync(user);
+            if (!deleteResult.Succeeded)
+            {
+                AddIdentityErrors(deleteResult);
+                _logger.LogCritical(
+                    "Could not remove newly-created user {UserId} after role assignment failed.",
+                    user.Id);
+            }
+
             return View(model);
         }
 
@@ -94,13 +140,16 @@ public sealed class AccountController : Controller
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public IActionResult Login(string? returnUrl = null)
     {
         return View(new LoginViewModel { ReturnUrl = returnUrl });
     }
 
     [HttpPost]
+    [AllowAnonymous]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("account-login")]
     public async Task<IActionResult> Login(LoginViewModel model)
     {
         if (!ModelState.IsValid)
@@ -108,43 +157,32 @@ public sealed class AccountController : Controller
             return View(model);
         }
 
-        var userName = model.UserName;
-        if (model.UserName.Contains('@'))
+        var identifier = model.UserNameOrEmail.Trim();
+        var user = identifier.Contains('@')
+            ? await _userManager.FindByEmailAsync(identifier)
+            : await _userManager.FindByNameAsync(identifier);
+        if (user is not null && !string.IsNullOrWhiteSpace(user.UserName))
         {
-            var user = await _userManager.FindByEmailAsync(model.UserName.Trim());
-            userName = user?.UserName ?? model.UserName;
+            var result = await _signInManager.PasswordSignInAsync(
+                user.UserName,
+                model.Password,
+                model.RememberMe,
+                lockoutOnFailure: true);
+
+            if (result.Succeeded)
+            {
+                return await RedirectAfterLoginAsync(user, model.ReturnUrl);
+            }
         }
 
-        var result = await _signInManager.PasswordSignInAsync(
-            userName,
-            model.Password,
-            model.RememberMe,
-            lockoutOnFailure: true);
-
-        if (result.Succeeded)
-        {
-            return RedirectToLocal(model.ReturnUrl);
-        }
-
-        if (result.IsLockedOut)
-        {
-            ModelState.AddModelError(string.Empty, "This account is temporarily locked. Try again later.");
-        }
-        else if (result.IsNotAllowed)
-        {
-            ModelState.AddModelError(
-                string.Empty,
-                "Confirm your email before signing in. If needed, request a new confirmation email.");
-        }
-        else
-        {
-            ModelState.AddModelError(string.Empty, "Invalid username or password.");
-        }
-
+        ModelState.AddModelError(
+            string.Empty,
+            "Sign-in failed. Check your credentials, email confirmation, and account status.");
         return View(model);
     }
 
     [HttpPost]
+    [Authorize]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
@@ -153,6 +191,7 @@ public sealed class AccountController : Controller
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public async Task<IActionResult> ConfirmEmail(
         string? userId = null,
         string? code = null)
@@ -208,12 +247,14 @@ public sealed class AccountController : Controller
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public IActionResult ResendConfirmationEmail()
     {
         return View(new EmailAddressViewModel());
     }
 
     [HttpPost]
+    [AllowAnonymous]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("account-email")]
     public async Task<IActionResult> ResendConfirmationEmail(
@@ -246,12 +287,14 @@ public sealed class AccountController : Controller
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public IActionResult ForgotPassword()
     {
         return View(new EmailAddressViewModel());
     }
 
     [HttpPost]
+    [AllowAnonymous]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("account-email")]
     public async Task<IActionResult> ForgotPassword(
@@ -292,12 +335,14 @@ public sealed class AccountController : Controller
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public IActionResult ForgotPasswordConfirmation()
     {
         return View();
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public IActionResult ResetPassword(string? email, string? code)
     {
         Response.Headers.CacheControl = "no-store";
@@ -316,6 +361,7 @@ public sealed class AccountController : Controller
     }
 
     [HttpPost]
+    [AllowAnonymous]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
     {
@@ -357,6 +403,7 @@ public sealed class AccountController : Controller
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public IActionResult ResetPasswordConfirmation()
     {
         return View();
@@ -425,11 +472,25 @@ public sealed class AccountController : Controller
         }
     }
 
-    private IActionResult RedirectToLocal(string? returnUrl)
+    [HttpGet]
+    [AllowAnonymous]
+    public IActionResult AccessDenied()
     {
-        return !string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)
-            ? Redirect(returnUrl)
-            : RedirectToAction("Index", "Home");
+        return View();
+    }
+
+    private async Task<IActionResult> RedirectAfterLoginAsync(
+        ApplicationUser user,
+        string? returnUrl)
+    {
+        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
+        {
+            return Redirect(returnUrl);
+        }
+
+        return await _userManager.IsInRoleAsync(user, IdentityRoles.Admin)
+            ? RedirectToAction("Index", "AdminUsers")
+            : RedirectToAction("Profile", "Profile");
     }
 
     private void AddIdentityErrors(IdentityResult result)
