@@ -371,4 +371,6 @@ C:\Users\vuong\OneDrive\Documents\NET_CORE_API\DemoMVC\bin\Debug\net10.0\runtime
 C:\Users\vuong\OneDrive\Documents\NET_CORE_API\DemoMVC\bin\Debug\net10.0\runtimes\win-x86\native\msalruntime_x86.dll
 C:\Users\vuong\OneDrive\Documents\NET_CORE_API\DemoMVC\bin\Debug\net10.0\runtimes\linux-musl-riscv64\native\libe_sqlite3.so
 C:\Users\vuong\OneDrive\Documents\NET_CORE_API\DemoMVC\bin\Debug\net10.0\runtimes\linux-riscv64\native\libe_sqlite3.so
-C:\Users\vuong\OneDrive\Documents\NET_CORE_API\Demomvc\obj\Debug\net10.0\compressed\yh4oylppgx-{0}-v8per75ksi-v8per75ksi.gz
+C:\Users\vuong\OneDrive\Documents\NET_CORE_API\DemoMVC\obj\Debug\net10.0\compressed\yh4oylppgx-{0}-tn5yqsd2dy-tn5yqsd2dy.gz
+C:\Users\vuong\OneDrive\Documents\NET_CORE_API\DemoMVC\obj\Debug\net10.0\compressed\utn6rsxarh-{0}-4rfcoi3g5i-4rfcoi3g5i.gz
+C:\Users\vuong\OneDrive\Documents\NET_CORE_API\DemoMVC\bin\Debug\net10.0\Microsoft.AspNetCore.Identity.EntityFrameworkCore.dll
